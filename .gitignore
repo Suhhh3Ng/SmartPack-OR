@@ -1,0 +1,17 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+*.log
+
+# Env / OS / Editor
+.env
+.env.*
+.DS_Store
+.vscode/
