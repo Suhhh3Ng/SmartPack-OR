@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Loader2,
   Play,
+  Plus,
   Scale,
   Trophy,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   YAxis,
 } from 'recharts';
 import { PackingCanvas3D } from './PackingCanvas3D';
+import { isCustomScenarioId } from '../utils/customScenarios';
 import type {
   ArenaResponse,
   PackingConstraints,
@@ -37,6 +39,7 @@ interface ArenaViewProps {
   onSelectPreset: (preset: PresetScenario) => void;
   onRunArena: (timeLimitSec: number) => void;
   onApplySolutionToWorkbench: (sol: PackingSolution) => void;
+  onCreateScenario?: () => void;
 }
 
 const SOLVER_META: Record<string, { short: string; color: string }> = {
@@ -64,6 +67,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   onSelectPreset,
   onRunArena,
   onApplySolutionToWorkbench,
+  onCreateScenario,
 }) => {
   const [timeLimitSec, setTimeLimitSec] = useState<number>(3.0);
   const [previewSolver, setPreviewSolver] = useState<string>('beam_setcover');
@@ -147,22 +151,36 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {presets.map((p) => {
               const active = p.preset_id === activePresetId;
+              const isCustom = isCustomScenarioId(p.preset_id);
               const shortTitle = p.title.split('（')[0];
               return (
                 <button
                   key={p.preset_id}
                   type="button"
                   onClick={() => onSelectPreset(p)}
-                  className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
+                  title={p.title}
+                  className={`flex max-w-[160px] items-center gap-1 truncate rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
                     active
                       ? 'border-sky-400 bg-sky-500/20 text-sky-200'
                       : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                   }`}
                 >
-                  {shortTitle}
+                  {isCustom && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />}
+                  <span className="truncate">{shortTitle}</span>
                 </button>
               );
             })}
+            {onCreateScenario && (
+              <button
+                type="button"
+                onClick={onCreateScenario}
+                className="flex items-center gap-1 rounded-md border border-dashed border-sky-500/50 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20"
+                title="新建自定义场景"
+              >
+                <Plus className="h-3 w-3" />
+                新建
+              </button>
+            )}
           </div>
           <span className="rounded bg-slate-950 px-2 py-0.5 text-[10px] text-slate-400">
             当前订单：{totalItemsCount} 件（沿用工作台约束）

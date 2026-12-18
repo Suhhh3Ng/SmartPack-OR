@@ -2,16 +2,20 @@ import React, { useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Copy,
   Loader2,
   Minus,
+  Pencil,
   Pin,
   PinOff,
   Plus,
   RefreshCw,
   SlidersHorizontal,
+  Trash2,
   Zap,
 } from 'lucide-react';
 import type { ItemSpec, PackingConstraints, PresetScenario } from '../types/packing';
+import { isCustomScenarioId } from '../utils/customScenarios';
 
 interface OrderSidebarProps {
   presets: PresetScenario[];
@@ -45,6 +49,10 @@ interface OrderSidebarProps {
   onUpdateItemQty: (skuIndex: number, delta: number) => void;
   onTogglePinBaseline: () => void;
   onOpenReoptimize: () => void;
+  onCreateScenario: () => void;
+  onEditScenario: (preset: PresetScenario) => void;
+  onCloneScenario: (preset: PresetScenario) => void;
+  onDeleteScenario: (presetId: string) => void;
   onChangeShowCoG: (v: boolean) => void;
   onChangeExploded: (v: boolean) => void;
   onChangeShowLabels: (v: boolean) => void;
@@ -71,6 +79,10 @@ export const OrderSidebar: React.FC<OrderSidebarProps> = ({
   onUpdateItemQty,
   onTogglePinBaseline,
   onOpenReoptimize,
+  onCreateScenario,
+  onEditScenario,
+  onCloneScenario,
+  onDeleteScenario,
   onChangeShowCoG,
   onChangeExploded,
   onChangeShowLabels,
@@ -86,37 +98,106 @@ export const OrderSidebar: React.FC<OrderSidebarProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
           <SlidersHorizontal className="h-4 w-4 text-sky-400" />
-          <span>切换工业场景（4 套）</span>
+          <span>切换场景（{presets.length} 套）</span>
         </div>
-        {loading && <Loader2 className="h-4 w-4 animate-spin text-sky-400" />}
+        <div className="flex items-center gap-1.5">
+          {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />}
+          <button
+            type="button"
+            onClick={onCreateScenario}
+            className="flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/15 px-2 py-1 text-[10px] font-semibold text-sky-200 transition hover:bg-sky-500/25"
+            title="新建自定义场景（支持表格编辑与 CSV/JSON 导入）"
+          >
+            <Plus className="h-3 w-3" />
+            新建
+          </button>
+        </div>
       </div>
 
       <div className="space-y-1.5">
         {presets.map((p) => {
           const isActive = p.preset_id === activePresetId;
+          const isCustom = isCustomScenarioId(p.preset_id);
           return (
-            <button
+            <div
               key={p.preset_id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectPreset(p)}
-              className={`w-full rounded-lg border p-2 text-left text-xs transition ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') onSelectPreset(p);
+              }}
+              className={`group w-full cursor-pointer rounded-lg border p-2 text-left text-xs transition ${
                 isActive
                   ? 'border-sky-400 bg-sky-500/15 shadow-sm shadow-sky-500/10'
                   : 'border-slate-800 bg-slate-950/60 hover:border-slate-700 hover:bg-slate-900'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`font-semibold ${isActive ? 'text-sky-300' : 'text-slate-200'}`}>
-                  {p.title}
-                </span>
-                {isActive && (
-                  <span className="shrink-0 rounded bg-sky-500/25 px-1.5 py-0.5 text-[10px] text-sky-200">
-                    当前
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className={`truncate font-semibold ${
+                      isActive ? 'text-sky-300' : 'text-slate-200'
+                    }`}
+                  >
+                    {p.title}
                   </span>
-                )}
+                  {isCustom && (
+                    <span className="shrink-0 rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] font-semibold text-emerald-300">
+                      自定义
+                    </span>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {isCustom ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditScenario(p);
+                        }}
+                        title="编辑此自定义场景"
+                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-sky-300"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteScenario(p.preset_id);
+                        }}
+                        title="删除此自定义场景"
+                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCloneScenario(p);
+                      }}
+                      title="复制此内置场景并另存为自定义场景"
+                      className="rounded p-1 text-slate-500 opacity-70 hover:bg-slate-800 hover:text-sky-300 group-hover:opacity-100"
+                    >
+                      <Copy className="h-3 w-3" />
+                    </button>
+                  )}
+                  {isActive && (
+                    <span className="ml-0.5 rounded bg-sky-500/25 px-1.5 py-0.5 text-[9px] text-sky-200">
+                      当前
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="mt-0.5 text-[10px] leading-snug text-slate-400">{p.subtitle}</div>
-            </button>
+              <div className="mt-0.5 truncate text-[10px] leading-snug text-slate-400">
+                {p.subtitle}
+              </div>
+            </div>
           );
         })}
       </div>
@@ -285,16 +366,30 @@ export const OrderSidebar: React.FC<OrderSidebarProps> = ({
 
       {/* Collapsible Live-Editable Order SKU Manifest */}
       <div className="space-y-1.5 border-t border-slate-800 pt-2.5">
-        <button
-          type="button"
-          onClick={() => setManifestOpen((o) => !o)}
-          className="flex w-full items-center justify-between text-xs font-semibold text-slate-200"
-        >
-          <span className="flex items-center gap-1">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setManifestOpen((o) => !o)}
+            className="flex items-center gap-1 text-xs font-semibold text-slate-200"
+          >
             {manifestOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             订单物料明细 ({items.length} SKU / {totalUnits} 件)
-          </span>
-        </button>
+          </button>
+          {activePreset && (
+            <button
+              type="button"
+              onClick={() =>
+                isCustomScenarioId(activePreset.preset_id)
+                  ? onEditScenario({ ...activePreset, items: items.map((it) => ({ ...it })) })
+                  : onCloneScenario({ ...activePreset, items: items.map((it) => ({ ...it })) })
+              }
+              className="text-[10px] font-medium text-sky-400 hover:text-sky-300 hover:underline"
+              title="在完整编辑器中修改物料与纸箱规格"
+            >
+              完整编辑
+            </button>
+          )}
+        </div>
         {manifestOpen && (
           <div className="space-y-1 text-[10px]">
             {items.map((it, idx) => (

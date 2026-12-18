@@ -32,7 +32,9 @@ import { OrderSidebar } from './components/OrderSidebar';
 import { ReoptimizeModal } from './components/ReoptimizeModal';
 import { ArenaView } from './components/ArenaView';
 import { PrintableSopSheet } from './components/PrintableSopSheet';
+import { ScenarioEditorModal } from './components/ScenarioEditorModal';
 import { downloadSopCsv, downloadSopJson } from './utils/exportSop';
+import { loadCustomScenarios, saveCustomScenarios } from './utils/customScenarios';
 import type {
   ArenaResponse,
   ItemSpec,
@@ -75,7 +77,20 @@ function formatDelta(val: number, unit: string, lowerIsBetter: boolean, decimals
 
 export function App() {
   const [activeView, setActiveView] = useState<ActiveView>('workbench');
-  const [presets, setPresets] = useState<PresetScenario[]>([]);
+  const [builtInPresets, setBuiltInPresets] = useState<PresetScenario[]>([]);
+  const [customScenarios, setCustomScenarios] = useState<PresetScenario[]>(() =>
+    loadCustomScenarios(),
+  );
+  const [editorState, setEditorState] = useState<{
+    open: boolean;
+    scenario: PresetScenario | null;
+    isClone: boolean;
+  }>({ open: false, scenario: null, isClone: false });
+
+  const presets = useMemo(
+    () => [...builtInPresets, ...customScenarios],
+    [builtInPresets, customScenarios],
+  );
   const [activePresetId, setActivePresetId] = useState<string>('');
   const [items, setItems] = useState<ItemSpec[]>([]);
   const [constraints, setConstraints] = useState<PackingConstraints | null>(null);
@@ -177,9 +192,12 @@ export function App() {
 
     fetchPresets()
       .then((list) => {
-        setPresets(list);
-        if (list.length > 0) {
-          const first = list[0];
+        setBuiltInPresets(list);
+        const saved = loadCustomScenarios();
+        setCustomScenarios(saved);
+        const combined = [...list, ...saved];
+        if (combined.length > 0) {
+          const first = combined[0];
           const clonedItems = first.items.map((it) => ({ ...it }));
           const clonedCons = { ...first.constraints };
           setActivePresetId(first.preset_id);
@@ -301,6 +319,55 @@ export function App() {
     setIsPlaying(false);
     setVisibleStep(Math.max(1, sol.bins[0]?.placements.length ?? 1));
     setActiveView('workbench');
+  };
+
+  const handleSaveCustomScenario = (scenario: PresetScenario, isNew: boolean) => {
+    setCustomScenarios((prev) => {
+      const next = isNew
+        ? [...prev, scenario]
+        : prev.map((s) => (s.preset_id === scenario.preset_id ? scenario : s));
+      saveCustomScenarios(next);
+      return next;
+    });
+    setEditorState({ open: false, scenario: null, isClone: false });
+    const clonedItems = scenario.items.map((it) => ({ ...it }));
+    const clonedCons = { ...scenario.constraints };
+    setActivePresetId(scenario.preset_id);
+    setItems(clonedItems);
+    setConstraints(clonedCons);
+    setBaseline(null);
+    setArenaResult(null);
+    setArenaStale(true);
+    setMode(scenario.recommended_mode);
+    setSolver(scenario.recommended_solver);
+    if (activeView === 'arena') {
+      void executeArena(scenario, clonedItems, clonedCons, 3.0);
+    } else {
+      void runSolve(
+        scenario,
+        clonedItems,
+        clonedCons,
+        scenario.recommended_solver,
+        scenario.recommended_mode,
+      );
+    }
+  };
+
+  const handleDeleteCustomScenario = (presetId: string) => {
+    if (!window.confirm('确定要删除这个自定义场景吗？')) return;
+    const nextCustom = customScenarios.filter((s) => s.preset_id !== presetId);
+    setCustomScenarios(nextCustom);
+    saveCustomScenarios(nextCustom);
+
+    if (activePresetId === presetId) {
+      const fallback = builtInPresets[0] ?? nextCustom[0];
+      if (fallback) {
+        handleSelectPreset(fallback);
+      } else {
+        setActivePresetId('');
+        setSolution(null);
+      }
+    }
   };
 
   const handleSelectSolver = (nextSolver: SolverId) => {
@@ -646,6 +713,7 @@ export function App() {
             }
           }}
           onApplySolutionToWorkbench={handleApplyArenaSolution}
+          onCreateScenario={() => setEditorState({ open: true, scenario: null, isClone: false })}
         />
       ) : (
       /* Main 3-column Workspace */
@@ -672,6 +740,10 @@ export function App() {
           onUpdateItemQty={handleUpdateItemQty}
           onTogglePinBaseline={handleTogglePinBaseline}
           onOpenReoptimize={() => setReoptModalOpen(true)}
+          onCreateScenario={() => setEditorState({ open: true, scenario: null, isClone: false })}
+          onEditScenario={(p) => setEditorState({ open: true, scenario: p, isClone: false })}
+          onCloneScenario={(p) => setEditorState({ open: true, scenario: p, isClone: true })}
+          onDeleteScenario={handleDeleteCustomScenario}
           onChangeShowCoG={setShowCoG}
           onChangeExploded={setExploded}
           onChangeShowLabels={setShowLabels}
@@ -1269,6 +1341,16 @@ export function App() {
         initialLockedBinIds={lockedBinIds}
         loading={loading}
         onSubmit={handleSubmitReoptimize}
+      />
+
+      {/* Custom Scenario Create / Edit / Clone Modal */}
+      <ScenarioEditorModal
+        isOpen={editorState.open}
+        editingScenario={editorState.scenario}
+        isClone={editorState.isClone}
+        allPresets={presets}
+        onClose={() => setEditorState({ open: false, scenario: null, isClone: false })}
+        onSave={handleSaveCustomScenario}
       />
     </div>
     <PrintableSopSheet solution={solution} scenarioTitle={scenarioTitle} />

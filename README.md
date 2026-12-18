@@ -21,6 +21,7 @@ SmartPack OR 是受华为「自动分箱项目」（KDD 2019 / CIKM 2021）启�
   - **打印箱单 / 另存 PDF**：离线 `@media print` A4 白底工业作业单（含汇总 KPI、单箱重心体检、带 `☐` 核验框的逐件 SOP 指令表及签字栏，支持两级清单）。
   - **导出 CSV**：UTF-8 BOM 编码，Excel 直接打开中文无乱码。
   - **导出 JSON**：完整结构化求解方案。
+- **自定义场景编辑器（本地持久化）**：点击左侧「+ 新建」或复制任意内置场景，可在表格中完整增删改物料（尺寸、重量、数量、易碎、立放、承重、主配件组、互斥标签）与自定义纸箱规格库，支持 **CSV / TSV / JSON 批量粘贴或文件导入**、单件可行性实时预检与导出；自动保存至浏览器 `localStorage`，在工作台与算法竞技场同步可用。
 
 ### 2. OR 算法竞技场（视图 2）
 - **一键开赛（并行求解）**：后端基于 `ThreadPoolExecutor` 并行运行 **贪心 FFD / 束搜索 + HiGHS 集合覆盖 / OR-Tools CP-SAT 精确解**，共享同一 HiGHS 数学理论下界并自动评选最优引擎。
@@ -96,10 +97,13 @@ SmartPack-OR/
     └── src/
         ├── api/client.ts           # API 客户端封装
         ├── types/packing.ts        # 与后端对齐的 TypeScript 类型
-        ├── utils/exportSop.ts      # UTF-8 BOM CSV / JSON 导出
+        ├── utils/
+        │   ├── exportSop.ts        # UTF-8 BOM CSV / JSON 导出
+        │   └── customScenarios.ts  # 自定义场景 localStorage 持久化与 CSV/JSON 解析
         ├── components/
         │   ├── PackingCanvas3D.tsx # 3D 渲染、下落动画、重心球、爆炸视图与锁箱视觉
-        │   ├── OrderSidebar.tsx    # 场景切换、约束滑块、订单编辑与 What-If/急单入口
+        │   ├── OrderSidebar.tsx    # 场景切换/新建、约束滑块、订单编辑与 What-If/急单入口
+        │   ├── ScenarioEditorModal.tsx # 自定义场景创建/编辑/复制与批量导入弹窗
         │   ├── ReoptimizeModal.tsx # 急单插单、缺货取消与锁箱选择弹窗
         │   ├── ArenaView.tsx       # 算法竞技场（指标表、Recharts 图表、单画布3D快切）
         │   └── PrintableSopSheet.tsx # 离线 A4 打印/PDF SOP 作业单
