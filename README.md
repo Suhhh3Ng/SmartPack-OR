@@ -104,6 +104,7 @@ SmartPack-OR/
         │   ├── PackingCanvas3D.tsx # 3D 渲染、下落动画、重心球、爆炸视图与锁箱视觉
         │   ├── OrderSidebar.tsx    # 场景切换/新建、约束滑块、订单编辑与 What-If/急单入口
         │   ├── ScenarioEditorModal.tsx # 自定义场景创建/编辑/复制与批量导入弹窗
+        │   ├── UserManualModal.tsx # 内置完整使用说明书弹窗（9 章目录联动）
         │   ├── ReoptimizeModal.tsx # 急单插单、缺货取消与锁箱选择弹窗
         │   ├── ArenaView.tsx       # 算法竞技场（指标表、Recharts 图表、单画布3D快切）
         │   └── PrintableSopSheet.tsx # 离线 A4 打印/PDF SOP 作业单

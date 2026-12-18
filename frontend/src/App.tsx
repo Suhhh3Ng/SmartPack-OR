@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Box,
   Boxes,
   CheckCircle2,
@@ -33,6 +34,7 @@ import { ReoptimizeModal } from './components/ReoptimizeModal';
 import { ArenaView } from './components/ArenaView';
 import { PrintableSopSheet } from './components/PrintableSopSheet';
 import { ScenarioEditorModal } from './components/ScenarioEditorModal';
+import { UserManualModal } from './components/UserManualModal';
 import { downloadSopCsv, downloadSopJson } from './utils/exportSop';
 import { loadCustomScenarios, saveCustomScenarios } from './utils/customScenarios';
 import type {
@@ -108,6 +110,7 @@ export function App() {
   const [lockedBinIds, setLockedBinIds] = useState<string[]>([]);
   const [reoptReport, setReoptReport] = useState<ReoptimizeResponse | null>(null);
   const [reoptModalOpen, setReoptModalOpen] = useState<boolean>(false);
+  const [manualOpen, setManualOpen] = useState<boolean>(false);
 
   const [activeBinIdx, setActiveBinIdx] = useState<number>(0);
   const [visibleStep, setVisibleStep] = useState<number>(1);
@@ -684,6 +687,16 @@ export function App() {
               </div>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400/60 hover:bg-slate-900 hover:text-sky-200"
+            title="打开内置完整使用说明书"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-sky-400" />
+            使用说明书
+          </button>
 
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
@@ -1352,6 +1365,9 @@ export function App() {
         onClose={() => setEditorState({ open: false, scenario: null, isClone: false })}
         onSave={handleSaveCustomScenario}
       />
+
+      {/* Built-in Interactive User Manual Modal */}
+      <UserManualModal isOpen={manualOpen} onClose={() => setManualOpen(false)} />
     </div>
     <PrintableSopSheet solution={solution} scenarioTitle={scenarioTitle} />
     </>
